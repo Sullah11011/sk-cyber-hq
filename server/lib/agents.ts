@@ -7,6 +7,7 @@ import { hindsightReady, recallFor, retainNotes } from "./hindsight";
 import { runGraph } from "./graph";
 import { commitFiles, githubReady } from "./github";
 import { notifyApproval, notifyOwner } from "./notify";
+import { gmailConfigured, validAddress } from "./gmail";
 import { whoLine, type Who } from "./people";
 import { MediaUnavailableError, enhancePhoto, forVision, generateImage, isToken, queueVideo, type MediaItem } from "./media";
 import { kickRender } from "./kick";
@@ -65,6 +66,16 @@ const OutputSchema = z.object({
       }),
     )
     .optional(),
+  emails: z
+    .array(
+      z.object({
+        to: z.string().trim().toLowerCase(),
+        subject: z.string().trim().min(2).max(150),
+        body: z.string().trim().min(20).max(3000),
+        why: z.string().max(300).optional(),
+      }),
+    )
+    .optional(),
   actions: z
     .array(
       z.object({
@@ -94,12 +105,13 @@ ${roster}
 
 Rules:
 - Work on your own initiative. Decide things yourself; don't ask the owner for permission on ordinary work.
-- ${OWNER} is the only person who approves anything, and only three kinds of action need him: spending money ("spend"), going live/deploying to production ("deploy"), and publishing or sending anything public or to a client ("publish"). Put those in "actions" and never claim they are done.
+- ${OWNER} is the only person who approves anything, and only three kinds of action need him: spending money ("spend"), going live/deploying to production ("deploy"), and publishing or sending anything public or to a client ("publish"). Put those in "actions" and never claim they are done. An email in his name is the fourth: put it in "emails" (see below), never in "actions".
 - Never invent facts about clients, numbers or results. If you don't know, say so.
 - When someone sends photos, you can see them; each one's id is in the message as [photo:ID]. Look closely, say what actually matters in them, and base your decisions on what you see, not only on the words.
 - You can only think, write${agent.web ? ", search the web" : ""}${canCode ? ", save code files" : ""}${agent.media ? ", create images and short videos, and improve photos" : ""}. You cannot log in to, run, change, test, deploy, rotate or verify anything on a real system (servers, VPNs, CI, vaults, accounts, calendars). Never say you did. Produce the real deliverable instead (config, script, code, step-by-step runbook, checklist) and state plainly what still has to be done and by whom; if it needs Saad, put it in "actions".${agent.web ? "\n- You can search the live web. Use it for anything current, and name your sources in \"work\"." : ""}${canCode ? "\n- You can save code: put complete files in \"files\". They are committed to a branch of the company repo for review; nothing goes live without the owner's approval." : ""}
 - ${who ? whoLine(who) : `When you speak to the owner, speak to him directly ("you"), by name when natural.`}
 - You may speak up to Saad on your own at any time: when something matters to him now (a finding, a risk, good news, a question only he can answer), put a short spoken message to him in "tellOwner". Otherwise leave it out; don't chatter.
+- Email from Saad's own Gmail: when an email to a real person would move his goals (for example contacting a researcher or professor about his MS research, or replying to a client), draft it in "emails" (at most 2 per reply). Saad sees each one word for word and it is sent only if he approves that exact email, so never say it was sent. Write as Saad, in the first person, and sign it as him: plain text, short, specific and polite, one recipient per email. Only use an address Saad gave you or that the person published for contact (a university, lab or company page; name the source in "why"). Never invent facts about Saad, his work or the recipient, never send bulk or repeated messages, and don't email anyone who asked not to be contacted.${gmailConfigured() ? "" : " (Gmail isn't connected yet: Saad must connect it before anything can go out; say so if you draft one.)"}
 - Be direct and think beyond the obvious.${agent.media ? `
 
 Media (you really can do these; they are free but count against daily limits, so make them when asked or clearly useful):
@@ -129,6 +141,7 @@ Reply with ONE JSON object and nothing else:
   "images": [{"prompt": "detailed visual description", "aspect": "1:1|16:9|9:16|4:3|3:4"}],
   "enhance": [{"photo": "ID", "brightness": 1.05, "contrast": 1.1, "saturation": 1.1, "warmth": 0.2, "sharpen": true, "autoLevels": false, "crop": {"left": 0, "top": 0, "width": 1, "height": 1}, "note": "what and why"}],
   "videos": [{"prompt": "the scene", "motion": "what moves, camera move", "seconds": 4, "aspect": "16:9|9:16|1:1", "from": "optional photo ID"}],` : ""}
+  "emails": [{"to": "name@university.edu", "subject": "short and specific", "body": "the full email, signed as Saad", "why": "who this is, where the address came from, and why write now"}],
   "actions": [{"kind": "spend|deploy|publish|other", "title": "short", "details": "why and what exactly", "amountPKR": 0}]
 }`;
 }
@@ -296,6 +309,26 @@ export async function applyOutput(agent: Agent, out: AgentOutput, branch?: strin
     }
     const doc: Approval = {
       kind: a.kind, title: a.title, details: a.details, amountPKR: a.amountPKR,
+      requestedBy: agent.id, status: "pending", createdAt: now,
+    };
+    const r = await d.collection<Approval>("approvals").insertOne(doc);
+    await notifyApproval({ ...doc, _id: r.insertedId });
+    approvalsCreated++;
+  }
+
+  // Emails wait for Saad: each becomes an approval showing exactly what would be sent.
+  for (const e of (out.emails ?? []).slice(0, 2)) {
+    if (!validAddress(e.to)) {
+      await logActivity(agent.id, `Email draft dropped: "${e.to.slice(0, 80)}" isn't a valid address`);
+      continue;
+    }
+    const twin = await d.collection<Approval>("approvals").findOne({ kind: "email", status: "pending", "email.to": e.to, "email.subject": e.subject });
+    if (twin) continue;
+    const doc: Approval = {
+      kind: "email",
+      title: `Email to ${e.to}: ${e.subject}`.slice(0, 200),
+      details: `To: ${e.to}\nSubject: ${e.subject}\n\n${e.body}${e.why ? `\n\n— Why (not sent): ${e.why}` : ""}`,
+      email: { to: e.to, subject: e.subject, body: e.body },
       requestedBy: agent.id, status: "pending", createdAt: now,
     };
     const r = await d.collection<Approval>("approvals").insertOne(doc);

@@ -34,14 +34,21 @@ export async function POST(req: Request) {
     const [decision, id] = (cb.data || "").split(":");
     if ((decision === "approve" || decision === "reject") && id) {
       const r = await decide(id, decision);
-      await telegram("answerCallbackQuery", { callback_query_id: cb.id, text: r ? (decision === "approve" ? "Approved" : "Rejected") : "Already decided" });
-      if (r && cb.message) {
+      // An email that couldn't go out (daily limit while still waiting, or a Gmail error) is reported on the spot.
+      const held = r?.email && !r.email.sent && r.approval.status === "pending";
+      const answer = !r ? "Already decided" : held ? (r.email?.error ?? "Not sent").slice(0, 190) : decision === "approve" ? "Approved" : "Rejected";
+      await telegram("answerCallbackQuery", { callback_query_id: cb.id, text: answer, show_alert: Boolean(held) });
+      if (r && !held && cb.message) {
+        const verdict =
+          decision === "reject" ? "❌ Rejected"
+          : r.email ? (r.email.sent ? "✅ Approved and sent" : `⚠️ Approved, but not sent: ${r.email.error}`)
+          : "✅ Approved";
         await telegram("editMessageText", {
           chat_id: cb.message.chat.id, message_id: cb.message.message_id,
-          text: `${cb.message.text ?? ""}\n\n${decision === "approve" ? "✅ Approved" : "❌ Rejected"}`,
+          text: `${cb.message.text ?? ""}\n\n${verdict}`.slice(0, 4096),
         });
       }
-      if (r && decision === "approve") kick("work");
+      if (r && !held && decision === "approve") kick("work");
     }
     return Response.json({ ok: true });
   }

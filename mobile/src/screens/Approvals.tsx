@@ -7,7 +7,7 @@ import { say, useListen } from "../voice";
 import { parseDecision } from "../logic";
 import { Btn, C, Card, T } from "../ui";
 
-const KIND: Record<Approval["kind"], string> = { spend: "Spend money", deploy: "Go live", publish: "Publish" };
+const KIND: Record<Approval["kind"], string> = { spend: "Spend money", deploy: "Go live", publish: "Publish", email: "Send email" };
 
 // You are the only approver. Approve or reject by tap, or say "approve" / "reject".
 export function Approvals(props: { api: Api; settings: Settings; org: Org | null; onChange: () => void }) {
@@ -42,7 +42,7 @@ export function Approvals(props: { api: Api; settings: Settings; org: Org | null
   const reviewByVoice = async () => {
     for (const a of items) {
       await say(
-        `${names[a.requestedBy] ?? a.requestedBy} asks to ${KIND[a.kind].toLowerCase()}: ${a.title}.` +
+        `${names[a.requestedBy] ?? a.requestedBy} asks to ${(KIND[a.kind] ?? a.kind).toLowerCase()}: ${a.title}.` +
           (a.amountPKR ? ` ${a.amountPKR} rupees.` : "") + " Approve or reject?",
         { lang: settings.lang },
       );
@@ -61,7 +61,7 @@ export function Approvals(props: { api: Api; settings: Settings; org: Org | null
       refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={C.dim} />}
     >
       <Text style={T.h1}>Approvals</Text>
-      <Text style={T.dim}>Only spending, going live and publishing come to you. Agents decide everything else.</Text>
+      <Text style={T.dim}>Only spending, going live, publishing and emails in your name come to you. Agents decide everything else.</Text>
       {items.length > 0 && (
         <Btn title={voice.listening ? "Listening…" : "Review by voice"} kind="primary" onPress={reviewByVoice} />
       )}

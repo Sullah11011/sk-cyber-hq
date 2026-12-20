@@ -27,10 +27,13 @@ export type Task = {
 };
 export type Approval = {
   _id?: any;
-  kind: "spend" | "deploy" | "publish";
+  kind: "spend" | "deploy" | "publish" | "email";
   title: string;
   details: string;
   amountPKR?: number;
+  email?: { to: string; subject: string; body: string }; // kind "email": exactly what goes out if approved
+  sentAt?: Date;
+  sendError?: string;
   requestedBy: string;
   status: "pending" | "approved" | "rejected";
   ownerNote?: string;

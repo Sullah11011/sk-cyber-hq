@@ -19,7 +19,7 @@ export type Meeting = {
   turns: Turn[]; minutes?: string; createdAt: string;
 };
 export type Approval = {
-  _id: string; kind: "spend" | "deploy" | "publish"; title: string; details: string;
+  _id: string; kind: "spend" | "deploy" | "publish" | "email"; title: string; details: string;
   amountPKR?: number; requestedBy: string; status: string; createdAt: string;
 };
 export type Goal = { _id: string; text: string; status: "active" | "done" };

@@ -22,17 +22,21 @@ export async function telegram(method: string, body: Record<string, unknown>) {
   }
 }
 
-const KIND = { spend: "💸 Spend money", deploy: "🚀 Go live", publish: "📣 Publish" } as const;
+const KIND = { spend: "💸 Spend money", deploy: "🚀 Go live", publish: "📣 Publish", email: "✉️ Send email from your Gmail" } as const;
 
 export async function notifyApproval(a: Approval & { _id: unknown }) {
   if (!telegramReady()) return;
   const who = agentById(a.requestedBy)?.name ?? a.requestedBy;
   const id = String(a._id);
+  // An email is shown exactly as it would go out (Telegram allows 4096 characters; the app always shows all of it).
+  const body = a.kind === "email" && a.email
+    ? `To: ${a.email.to}\nSubject: ${a.email.subject}\n\n${a.email.body.length > 3200 ? `${a.email.body.slice(0, 3200)}…\n(Too long for Telegram: read all of it in the app before approving.)` : a.email.body}`
+    : `${a.title}\n\n${a.details.slice(0, 3000)}`;
   await telegram("sendMessage", {
     chat_id: process.env.TELEGRAM_OWNER_CHAT_ID,
     text:
       `${KIND[a.kind]}${a.amountPKR ? ` · Rs ${a.amountPKR.toLocaleString("en-PK")}` : ""}\n` +
-      `${a.title}\n\n${a.details.slice(0, 3000)}\n\nAsked by ${who}`,
+      `${body}\n\nAsked by ${who}`,
     reply_markup: {
       inline_keyboard: [[
         { text: "✅ Approve", callback_data: `approve:${id}` },
