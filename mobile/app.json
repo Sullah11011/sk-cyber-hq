@@ -1,0 +1,76 @@
+{
+  "expo": {
+    "name": "SK Cyber HQ",
+    "slug": "sk-cyber-hq",
+    "scheme": "skcyberhq",
+    "version": "0.5.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#111a33",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.skcyber.hq",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "SK Cyber HQ listens when you talk to your agents.",
+        "NSSpeechRecognitionUsageDescription": "SK Cyber HQ turns your voice into text for your agents."
+      }
+    },
+    "android": {
+      "package": "com.skcyber.hq",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#1a2543",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "runtimeVersion": {
+        "policy": "appVersion"
+      },
+      "versionCode": 5
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single",
+      "name": "SK Cyber HQ",
+      "themeColor": "#1a2543"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "SK Cyber HQ listens when you talk to your agents.",
+          "speechRecognitionPermission": "SK Cyber HQ turns your voice into text for your agents.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SK Cyber HQ lets you send photos to your AI team.",
+          "cameraPermission": "SK Cyber HQ lets you take photos for your AI team."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "38de5a96-0de8-407c-b710-4db7a97e7b44"
+      }
+    },
+    "owner": "saadullah1",
+    "updates": {
+      "url": "https://u.expo.dev/38de5a96-0de8-407c-b710-4db7a97e7b44"
+    },
+    "experiments": {
+      "baseUrl": "/app"
+    }
+  }
+}
