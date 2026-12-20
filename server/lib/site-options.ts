@@ -1,6 +1,7 @@
 // Form options shared by the website (browser) and the server. No server-only imports here.
 export const NEEDS = {
   "ai-agents": "An AI agent or chatbot",
+  "web-chatbots": "A website with an AI chatbot",
   automation: "Business automation",
   "ml-apps": "A machine learning or vision app",
   apps: "A web or mobile app",

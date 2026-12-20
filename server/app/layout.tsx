@@ -4,6 +4,7 @@ import "./site.css";
 import { SITE } from "@/lib/site";
 import Header from "./_site/Header";
 import Footer from "./_site/Footer";
+import ChatWidget from "./_site/ChatWidget";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        <ChatWidget />
       </body>
     </html>
   );

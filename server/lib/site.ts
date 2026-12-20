@@ -67,6 +67,13 @@ export const DEFAULT_CONTENT: SiteContentT = {
       stack: "Python, FastAPI, Claude, Gemini, Groq, vector search",
     },
     {
+      id: "web-chatbots",
+      name: "Websites with your own AI chatbot",
+      summary: "Business websites and web apps with an AI assistant built in, linked to your phone app, Telegram and dashboard, all sharing one database so enquiries and chats stay in sync.",
+      includes: ["Company websites and web apps on Next.js", "Your own AI assistant on the site, answering from your services", "Linked to a phone app, Telegram alerts and an owner dashboard"],
+      stack: "Next.js, React, Expo, MongoDB, Gemini, Groq, Telegram, Vercel",
+    },
+    {
       id: "automation",
       name: "Business automation",
       summary: "Repetitive office work moved into workflows: forms into sheets, invoices, follow-ups, reports and approvals.",
@@ -112,8 +119,8 @@ export const DEFAULT_CONTENT: SiteContentT = {
   work: [
     {
       name: "SK Cyber HQ", kind: "product", featured: true,
-      summary: "A company run with AI agents. Seven agents plan, research, design and build on a phone and laptop app, inside a daily token budget, and nothing goes live without the owner's approval. This website runs on it.",
-      stack: "Next.js, Expo, MongoDB, Gemini, Groq, Claude", links: [],
+      summary: "A company run with AI agents. Seven agents plan, research, design and build on a phone and laptop app, inside a daily token budget, and nothing goes live without the owner's approval. This website and its chat assistant run on it.",
+      stack: "Next.js, Expo, MongoDB, LangGraph, Gemini, Groq", links: [{ label: "Code", url: gh("sk-cyber-hq") }],
     },
     {
       name: "DayPilot", kind: "product", featured: true,

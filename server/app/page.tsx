@@ -37,7 +37,7 @@ export default async function Home() {
         <div className="wrap split">
           <div className="split-head">
             <h2 id="services-title">What we build</h2>
-            <p>Seven kinds of work, all done in-house. Each project gets a written scope and a fixed quote before anything starts.</p>
+            <p>Eight kinds of work, all done in-house. Each project gets a written scope and a fixed quote before anything starts.</p>
             <a className="btn btn-ink" href="/contact">Ask for a quote</a>
           </div>
           <Services items={content.services} />
