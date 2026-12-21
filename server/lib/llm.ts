@@ -251,7 +251,8 @@ async function callOne(r: Resolved, opts: CallOpts, attempts: number): Promise<C
     choices: { message: { content: string }; finish_reason?: string }[];
     usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
-  const text = data.choices[0]?.message?.content ?? "";
+  // Groq's browser_search leaves citation markers like 【3†L59-L62】 in the text: drop them.
+  const text = (data.choices[0]?.message?.content ?? "").replace(/\u3010[^\u3011]{0,40}\u3011/g, "");
   if (!text.trim()) throw new ProviderError(`${r.label} returned an empty answer`, 502, 0);
   return {
     text,
