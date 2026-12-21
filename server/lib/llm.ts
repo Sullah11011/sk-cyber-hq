@@ -102,6 +102,10 @@ function chain(brain: Brain): Resolved[] {
   return claude;
 }
 
+/** Brains that can search the live web themselves. */
+const browses = (r: Resolved) => r.provider === "groq" && r.model.startsWith("openai/gpt-oss");
+export const canSearch = (r: Resolved) => r.kind === "anthropic" || browses(r);
+
 // Models that just hit a limit rest until this time (per server instance).
 const restingUntil = new Map<string, number>();
 
@@ -238,6 +242,7 @@ async function callOne(r: Resolved, opts: CallOpts, attempts: number): Promise<C
       temperature: opts.temperature,
       max_tokens: maxTokens,
       messages: [{ role: "system", content: opts.system }, ...openaiMessages(opts.messages)],
+      ...(opts.web && process.env.WEB_SEARCH !== "off" && canSearch(r) ? { tools: [{ type: "browser_search" }], tool_choice: "auto" } : {}),
     },
     r.label,
     attempts,
@@ -263,7 +268,7 @@ export async function complete(opts: {
   messages: ChatMessage[];
   temperature?: number;
   maxTokens?: number;
-  web?: boolean; // let the model search the live web (Claude only)
+  web?: boolean; // let the model search the live web (Claude, or Groq's gpt-oss models)
   deadline?: number; // epoch ms: give up (OutOfTimeError) rather than run past it
   onUsage?: (u: CallUsage) => void | Promise<void>;
 }): Promise<string> {
@@ -273,7 +278,11 @@ export async function complete(opts: {
   const all = chain(opts.brain).filter((r) => !vision || sees(r));
   if (!all.length) throw new Error("No AI brain that can look at photos is set up (Gemini or Claude)");
   const now = Date.now();
-  const ready = all.filter((r) => (restingUntil.get(r.id) ?? 0) <= now);
+  // A call that wants the live web goes first to Groq's gpt-oss models (built-in browser_search, free).
+  // Claude searches too, but stays where BRAIN_CHAIN puts it. Gemini here answers from memory only.
+  const ready = all
+    .filter((r) => (restingUntil.get(r.id) ?? 0) <= now)
+    .sort((a, b) => (opts.web ? Number(browses(b)) - Number(browses(a)) : 0));
   if (!ready.length) {
     const soonest = Math.min(...all.map((r) => restingUntil.get(r.id) ?? now)) - now;
     throw new AllBrainsBusyError(`Every AI brain is resting after hitting its free limit; next one is ready in ${Math.ceil(soonest / 1000)}s`, soonest);

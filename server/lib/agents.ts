@@ -25,7 +25,10 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 export function budgetBlock(s: BudgetStatus, cap: number, kind: Kind) {
   const pct = Math.round(s.leftFraction * 100);
   const mode = { full: "normal", steady: "steady: be economical", lean: "lean: essentials only", reserve: "reserve: only Saad's requests" }[s.tier];
-  return `Token budget (tokens are the company's fuel; spend them where they move Saad's goals):
+  const today = new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Karachi", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return `Today is ${today} (Pakistan time). Your built-in knowledge stops well before today: for anything current (people, prices, tools, model versions, news, deadlines, contact details) search the web if you can, and say plainly when something may be out of date.
+
+Token budget (tokens are the company's fuel; spend them where they move Saad's goals):
 - Company today: ${fmt(s.left)} of ${fmt(s.budget)} tokens left (${pct}%). Mode: ${mode}.
 - Your share today: ${fmt(s.agentShare)}; you've used ${fmt(s.agentUsed)}.
 - THIS reply can be at most ${fmt(cap)} tokens (about ${fmt(Math.floor(cap * 0.7))} words), JSON included. Plan it to finish well inside that; a reply that gets cut off is wasted.
