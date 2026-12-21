@@ -1,9 +1,9 @@
 // The website's public chat assistant. Visitors ask about services, courses and work; it can take an enquiry.
 // It has no tools and never reaches the agents: the only thing it can cause is a saved lead (same path and
-// limits as the contact form). Its token use is counted in the company's daily budget under the Growth lead.
+// limits as the contact form). It has its own daily token allowance (SITE_CHAT_TOKENS), so busy agents can't switch it off.
 import { createHash } from "node:crypto";
 import { db } from "./db";
-import { status as budgetStatus, record } from "./budget";
+import { CHAT_ROW, chatTokensLeft, record } from "./budget";
 import { LeadInput, allowLead, saveLead, visitorKey as leadVisitorKey } from "./leads";
 import { NEEDS } from "./site-options";
 import { SITE, type SiteContentT } from "./site";
@@ -42,14 +42,13 @@ export async function allowChat(key: string): Promise<"ok" | "visitor" | "day" |
   const day = new Date(Date.now() - 24 * 3600_000);
   if ((await col.countDocuments({ key, at: { $gte: hour } })) >= PER_VISITOR_HOURLY) return "visitor";
   if ((await col.countDocuments({ at: { $gte: day } })) >= dailyCap()) return "day";
-  // Leave the company's last 15% of today's tokens for the agents and the owner.
-  if ((await budgetStatus("growth")).leftFraction < 0.15) return "budget";
+  if ((await chatTokensLeft()) <= 0) return "budget";
   await col.insertOne({ key, at: new Date() });
   await col.deleteMany({ at: { $lt: day } });
   return "ok";
 }
 
-export const recordUsage = (input: number, output: number) => record("growth", input, output);
+export const recordUsage = (input: number, output: number) => record(CHAT_ROW, input, output);
 
 export function systemPrompt(c: SiteContentT): string {
   const services = c.services.map((s) => `- ${s.name}: ${s.summary} Includes: ${s.includes.join("; ")}. Tools: ${s.stack}.`).join("\n");

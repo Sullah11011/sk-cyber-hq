@@ -3,7 +3,7 @@ import { AGENTS, agentById } from "./org";
 
 /**
  * The company's daily token budget.
- * DAILY_TOKEN_BUDGET (default 600,000) is shared by everyone. Each agent has a fair share, weighted by
+ * DAILY_TOKEN_BUDGET (default 600,000), less the website chat's own SITE_CHAT_TOKENS (default 90,000), is shared by the agents. Each agent has a fair share, weighted by
  * how heavy its work is. 10% is held back so Saad can always talk to his agents.
  * An agent past its share may keep borrowing while the company still has 40% left, so unused tokens
  * don't go to waste; below that, it waits for tomorrow (UTC midnight) and others keep working.
@@ -19,7 +19,17 @@ export type Usage = { day: string; agent: string; input: number; output: number;
 export type Tier = "full" | "steady" | "lean" | "reserve";
 export type Kind = "task" | "owner";
 
-export const dailyBudget = () => Math.max(50_000, Number(process.env.DAILY_TOKEN_BUDGET || 600_000));
+/** Everything the company may spend in a day: the agents' budget plus the website chat's allowance. */
+export const totalBudget = () => Math.max(50_000, Number(process.env.DAILY_TOKEN_BUDGET || 600_000));
+/** The website chat's own daily tokens, set aside so the agents can't use them up. Never over half the total. */
+export function chatBudget() {
+  const n = Number(process.env.SITE_CHAT_TOKENS || 90_000);
+  return Math.min(Math.max(0, Number.isFinite(n) ? n : 90_000), Math.floor(totalBudget() / 2));
+}
+/** What the agents share. */
+export const dailyBudget = () => totalBudget() - chatBudget();
+/** The chat's usage row. The "_" keeps it out of the agents' totals (see usageToday). */
+export const CHAT_ROW = "_site-chat";
 export const today = (d = new Date()) => d.toISOString().slice(0, 10);
 
 export function shareOf(agentId: string, budget = dailyBudget()) {
@@ -74,6 +84,13 @@ export async function status(agentId: string): Promise<BudgetStatus> {
     day: today(), budget, used, left, leftFraction, tier: tierFor(leftFraction),
     agent: id, agentUsed: mine ? mine.input + mine.output : 0, agentShare: shareOf(id, budget),
   };
+}
+
+/** Tokens the website chat has left today, whatever the agents have used. */
+export async function chatTokensLeft() {
+  const d = await db();
+  const r = await d.collection<Usage>("usage").findOne({ day: today(), agent: CHAT_ROW });
+  return chatBudget() - (Number(r?.input) || 0) - (Number(r?.output) || 0);
 }
 
 /** Agents whose queued tasks should wait for now. */

@@ -63,7 +63,7 @@ test("addressedAgents: by name, id, alias; longest name wins", () => {
 });
 
 // ---- Token budget ----
-import { WEIGHTS, OWNER_RESERVE, mayWork, replyCap, shareOf, tierFor } from "../lib/budget";
+import { CHAT_ROW, WEIGHTS, OWNER_RESERVE, chatBudget, dailyBudget, totalBudget, mayWork, replyCap, shareOf, tierFor } from "../lib/budget";
 import { jsonField } from "../lib/agents";
 
 test("budget: every agent has a weight, and shares add up to the budget minus the owner's reserve", () => {
@@ -72,6 +72,12 @@ test("budget: every agent has a weight, and shares add up to the budget minus th
   assert.ok(Math.abs(total - 600_000 * (1 - OWNER_RESERVE)) < AGENTS.length, `shares total ${total}`);
   assert.ok(shareOf("engineer", 600_000) > shareOf("assistant", 600_000));
   assert.equal(shareOf("web-dev", 600_000), shareOf("engineer", 600_000)); // old ids count as their new agent
+});
+
+test("budget: the website chat has its own allowance, taken out of the daily total", () => {
+  assert.equal(dailyBudget() + chatBudget(), totalBudget());
+  assert.ok(chatBudget() > 0);
+  assert.ok(CHAT_ROW.startsWith("_"));
 });
 
 test("budget: tiers step down as tokens run out", () => {
